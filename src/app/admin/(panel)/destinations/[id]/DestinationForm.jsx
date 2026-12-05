@@ -42,6 +42,8 @@ export default function DestinationForm({ initial }) {
   return (
     <EditorShell
       title={isNew ? "New destination" : data.name || "Edit destination"}
+      eyebrow={isNew ? "Destinations" : "Edit destination"}
+      backLabel="All destinations"
       backHref="/admin/destinations"
       publicHref={initial ? `/destinations/${initial.id}` : null}
       isNew={isNew}

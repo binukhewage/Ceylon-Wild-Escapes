@@ -7,6 +7,8 @@ export default async function DestinationsAdmin() {
   return (
     <ItemList
       title="Destinations"
+      description="National parks and places shown on the website. Use the arrows to change their order."
+      addLabel="Add destination"
       items={items}
       basePath="/admin/destinations"
       publicPath="/destinations"

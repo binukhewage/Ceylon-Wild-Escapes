@@ -110,6 +110,16 @@ export const admin = {
   tours: () => _getTours({ includeHidden: true }),
   gallery: () => _getGallery({ includeHidden: true }),
   categories: _getGalleryCategories,
+  /** Most recently edited destinations and tours, newest first. */
+  async recent(limit = 5) {
+    return query(
+      `(SELECT id, name AS title, 'destination' AS kind, updated_at, JSON_UNQUOTE(JSON_EXTRACT(data, '$.heroimage')) AS image FROM destinations)
+       UNION ALL
+       (SELECT id, title, 'tour' AS kind, updated_at, JSON_UNQUOTE(JSON_EXTRACT(data, '$.heroImage')) AS image FROM tours)
+       ORDER BY updated_at DESC LIMIT ?`,
+      [limit]
+    );
+  },
   async destination(id) {
     const rows = await query("SELECT id, data, published FROM destinations WHERE id = ?", [id]);
     return rows[0] ? { ...rowToItem(rows[0]), published: !!rows[0].published } : null;

@@ -7,6 +7,8 @@ export default async function ToursAdmin() {
   return (
     <ItemList
       title="Tours"
+      description="Tours and their day-by-day itineraries. Use the arrows to change their order."
+      addLabel="Add tour"
       items={items.map((t) => ({ ...t, subtitleLine: [t.type, t.duration, t.price].filter(Boolean).join(" · ") }))}
       basePath="/admin/tours"
       publicPath="/tours"

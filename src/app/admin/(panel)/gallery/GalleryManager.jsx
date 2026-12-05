@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FaArrowUp, FaArrowDown, FaTrash, FaUpload, FaEyeSlash } from "react-icons/fa";
+import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Trash2, Upload, EyeOff, ImagePlus, Tag, Plus } from "lucide-react";
 import {
   addGalleryImages,
   updateGalleryImage,
@@ -11,7 +11,7 @@ import {
   deleteCategory,
   reorderCategories,
 } from "../../actions";
-import { Button, Card, Field, IconBtn, Select, TextInput, move, uploadFiles } from "../../_components/ui";
+import { Badge, Button, Card, Field, IconBtn, PageHeader, Select, TextInput, Toggle, move, uploadFiles } from "../../_components/ui";
 
 export default function GalleryManager({ initialImages, categories }) {
   const router = useRouter();
@@ -21,7 +21,8 @@ export default function GalleryManager({ initialImages, categories }) {
   const [upType, setUpType] = useState("color");
   const [upTitle, setUpTitle] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [message, setMessage] = useState(null);
   const [, startTransition] = useTransition();
   const fileRef = useRef(null);
 
@@ -29,18 +30,19 @@ export default function GalleryManager({ initialImages, categories }) {
 
   const catLabel = Object.fromEntries(categories.map((c) => [c.slug, c.label]));
   const visible = filter === "all" ? images : images.filter((i) => i.category === filter);
+  const hiddenCount = images.filter((i) => !i.published).length;
 
   async function handleFiles(files) {
     if (!files.length) return;
     setBusy(true);
-    setMessage(`Uploading ${files.length} photo(s)…`);
+    setMessage({ tone: "info", text: `Uploading ${files.length} photo${files.length > 1 ? "s" : ""}…` });
     const { urls, errors } = await uploadFiles(files);
     if (urls.length) await addGalleryImages(urls, { category: upCategory, type: upType, title: upTitle });
     setBusy(false);
     setMessage(
-      [urls.length ? `Added ${urls.length} photo(s).` : "", errors?.length ? `Problems: ${errors.join(" · ")}` : ""]
-        .filter(Boolean)
-        .join(" ")
+      errors?.length
+        ? { tone: "error", text: `${urls.length ? `Added ${urls.length}. ` : ""}Problems: ${errors.join(" · ")}` }
+        : { tone: "ok", text: `Added ${urls.length} photo${urls.length > 1 ? "s" : ""} to ${catLabel[upCategory] || upCategory}.` }
     );
     router.refresh();
   }
@@ -53,9 +55,15 @@ export default function GalleryManager({ initialImages, categories }) {
     startTransition(() => updateGalleryImage(img.id, img));
   }
 
+  function change(img, fields) {
+    const next = { ...img, ...fields };
+    patch(img.id, fields);
+    save(next);
+  }
+
   function moveImage(id, dir) {
     const idx = images.findIndex((i) => i.id === id);
-    // Move past the neighbour that is visible under the current filter.
+    // Jump past neighbours that are hidden by the current filter.
     let target = idx + dir;
     while (target >= 0 && target < images.length && filter !== "all" && images[target].category !== filter) target += dir;
     if (target < 0 || target >= images.length) return;
@@ -72,10 +80,20 @@ export default function GalleryManager({ initialImages, categories }) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-white">Gallery</h1>
+      <PageHeader
+        eyebrow="Content"
+        title="Gallery"
+        description="Photos on the gallery page. New uploads appear first; use the arrows to change the order."
+        actions={
+          <div className="flex gap-2">
+            <Badge tone="green">{images.length} photos</Badge>
+            {hiddenCount > 0 && <Badge tone="amber">{hiddenCount} hidden</Badge>}
+          </div>
+        }
+      />
 
-      <Card title="Add photos">
-        <div className="grid gap-4 md:grid-cols-3">
+      <Card title="Add photos" description="Choose a category first, then drop your photos in. They're resized and optimised automatically.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Category">
             <Select value={upCategory} onChange={(e) => setUpCategory(e.target.value)}>
               {categories.map((c) => (
@@ -88,7 +106,7 @@ export default function GalleryManager({ initialImages, categories }) {
           <Field label="Style">
             <Select value={upType} onChange={(e) => setUpType(e.target.value)}>
               <option value="color">Colour</option>
-              <option value="bnw">Black &amp; white (shows in Monochrome)</option>
+              <option value="bnw">Black &amp; white (Monochrome)</option>
             </Select>
           </Field>
           <Field label="Title (optional)">
@@ -96,14 +114,30 @@ export default function GalleryManager({ initialImages, categories }) {
           </Field>
         </div>
         <div
-          onDragOver={(e) => e.preventDefault()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
           onDrop={(e) => {
             e.preventDefault();
+            setDragging(false);
             if (!busy) handleFiles([...e.dataTransfer.files]);
           }}
-          className="rounded-lg border-2 border-dashed border-neutral-700 p-8 text-center"
+          className={`rounded-xl border-2 border-dashed px-4 py-10 text-center transition ${
+            dragging ? "border-[#4a7c59] bg-[#4a7c59]/10" : "border-white/10 bg-[#0d100e]"
+          }`}
         >
-          <p className="text-neutral-400 text-sm mb-3">Drag photos here, or</p>
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#4a7c59]/15 text-[#8fb39b]">
+            <ImagePlus className="h-6 w-6" />
+          </span>
+          <p className="mt-3 text-sm text-neutral-300">
+            <span className="hidden sm:inline">Drag photos here, or </span>
+            <button type="button" className="font-medium text-[#8fb39b] hover:underline disabled:opacity-50" disabled={busy} onClick={() => fileRef.current?.click()}>
+              browse your files
+            </button>
+          </p>
+          <p className="mt-1 text-xs text-neutral-500">JPG, PNG, WebP or HEIC · up to 25 MB each</p>
           <input
             ref={fileRef}
             type="file"
@@ -116,106 +150,86 @@ export default function GalleryManager({ initialImages, categories }) {
               handleFiles(files);
             }}
           />
-          <Button disabled={busy} onClick={() => fileRef.current?.click()}>
-            <FaUpload /> {busy ? "Uploading…" : "Choose photos"}
+          <Button className="mt-4" disabled={busy} onClick={() => fileRef.current?.click()}>
+            <Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Choose photos"}
           </Button>
-          <p className="text-xs text-neutral-500 mt-3">JPG, PNG, WebP or HEIC up to 25 MB. Photos are resized and optimised automatically.</p>
         </div>
-        {message && <p className="text-sm text-neutral-300">{message}</p>}
+        {message && (
+          <p className={`text-sm ${message.tone === "error" ? "text-red-400" : message.tone === "ok" ? "text-[#8fb39b]" : "text-neutral-300"}`}>{message.text}</p>
+        )}
       </Card>
 
       <Card
-        title={`Photos (${visible.length})`}
+        title={`Photos${filter !== "all" ? ` · ${catLabel[filter] || filter}` : ""}`}
+        description="Changes save automatically."
         actions={
-          <Select value={filter} onChange={(e) => setFilter(e.target.value)} className="!w-auto">
-            <option value="all">All categories</option>
+          <Select value={filter} onChange={(e) => setFilter(e.target.value)} className="sm:!w-52">
+            <option value="all">All categories ({images.length})</option>
             {categories.map((c) => (
               <option key={c.slug} value={c.slug}>
-                {c.label}
+                {c.label} ({images.filter((i) => i.category === c.slug).length})
               </option>
             ))}
           </Select>
         }
       >
-        <p className="text-xs text-neutral-500">
-          Edits save when you leave a field. The order here is the order used on the website when a category is selected.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((img, i) => (
-            <div key={img.id} className={`rounded-lg border border-neutral-800 bg-neutral-900 overflow-hidden ${img.published ? "" : "opacity-60"}`}>
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.src} alt={img.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
-                {!img.published && (
-                  <span className="absolute top-2 left-2 text-xs bg-black/80 px-2 py-1 rounded flex items-center gap-1">
-                    <FaEyeSlash /> Hidden
-                  </span>
-                )}
-              </div>
-              <div className="p-3 space-y-2">
-                <TextInput
-                  value={img.title}
-                  placeholder="Title"
-                  onChange={(e) => patch(img.id, { title: e.target.value })}
-                  onBlur={() => save(img)}
-                />
-                <div className="flex gap-2">
-                  <Select
-                    value={img.category}
-                    onChange={(e) => {
-                      const next = { ...img, category: e.target.value };
-                      patch(img.id, next);
-                      save(next);
-                    }}
-                  >
-                    {!catLabel[img.category] && <option value={img.category}>{img.category}</option>}
-                    {categories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </Select>
-                  <Select
-                    value={img.type}
-                    onChange={(e) => {
-                      const next = { ...img, type: e.target.value };
-                      patch(img.id, next);
-                      save(next);
-                    }}
-                  >
-                    <option value="color">Colour</option>
-                    <option value="bnw">B&amp;W</option>
-                  </Select>
+        {visible.length === 0 ? (
+          <p className="py-10 text-center text-sm text-neutral-500">No photos in this category yet.</p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {visible.map((img, i) => (
+              <article key={img.id} className="flex flex-col rounded-xl border border-white/[0.08] bg-[#0d100e] overflow-hidden">
+                <div className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.src} alt={img.title} className={`w-full aspect-[4/3] object-cover ${img.published ? "" : "opacity-40 grayscale"}`} loading="lazy" />
+                  {!img.published && (
+                    <span className="absolute top-2 left-2">
+                      <Badge tone="amber">
+                        <EyeOff className="h-3 w-3" /> Hidden
+                      </Badge>
+                    </span>
+                  )}
+                  {img.type === "bnw" && (
+                    <span className="absolute top-2 right-2">
+                      <Badge>B&amp;W</Badge>
+                    </span>
+                  )}
                 </div>
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs text-neutral-400">
-                    <input
-                      type="checkbox"
-                      checked={img.published}
-                      onChange={(e) => {
-                        const next = { ...img, published: e.target.checked };
-                        patch(img.id, next);
-                        save(next);
-                      }}
-                    />
-                    Show on website
-                  </label>
-                  <div className="flex">
-                    <IconBtn title="Move earlier" disabled={i === 0} onClick={() => moveImage(img.id, -1)}>
-                      <FaArrowUp />
-                    </IconBtn>
-                    <IconBtn title="Move later" disabled={i === visible.length - 1} onClick={() => moveImage(img.id, 1)}>
-                      <FaArrowDown />
-                    </IconBtn>
-                    <IconBtn title="Delete photo" onClick={() => remove(img)}>
-                      <FaTrash />
-                    </IconBtn>
+                <div className="flex flex-1 flex-col gap-2.5 p-3">
+                  <TextInput value={img.title} placeholder="Title" onChange={(e) => patch(img.id, { title: e.target.value })} onBlur={() => save(img)} className="!py-2" />
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <Select value={img.category} onChange={(e) => change(img, { category: e.target.value })} className="!py-2">
+                      {!catLabel[img.category] && <option value={img.category}>{img.category}</option>}
+                      {categories.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select value={img.type} onChange={(e) => change(img, { type: e.target.value })} className="!py-2 !w-[6.5rem]">
+                      <option value="color">Colour</option>
+                      <option value="bnw">B&amp;W</option>
+                    </Select>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                    <Toggle checked={img.published} onChange={(v) => change(img, { published: v })} label={<span className="text-xs">Visible</span>} />
+                    <div className="flex">
+                      <IconBtn title="Move earlier" disabled={i === 0} onClick={() => moveImage(img.id, -1)}>
+                        <ArrowLeft className="h-4 w-4" />
+                      </IconBtn>
+                      <IconBtn title="Move later" disabled={i === visible.length - 1} onClick={() => moveImage(img.id, 1)}>
+                        <ArrowRight className="h-4 w-4" />
+                      </IconBtn>
+                      <IconBtn title="Delete photo" tone="danger" onClick={() => remove(img)}>
+                        <Trash2 className="h-4 w-4" />
+                      </IconBtn>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        )}
       </Card>
 
       <CategoryManager categories={categories} images={images} />
@@ -238,65 +252,61 @@ function CategoryManager({ categories, images }) {
     router.refresh();
   }
 
+  function shift(i, dir) {
+    const next = move(cats, i, i + dir);
+    setCats(next);
+    run(reorderCategories(next.map((x) => x.id)));
+  }
+
   return (
-    <Card title="Gallery categories">
-      <p className="text-xs text-neutral-500">
-        These are the filter buttons on the gallery page. “All Archives” and “Monochrome” are always shown automatically.
-      </p>
-      <div className="space-y-2">
-        {cats.map((c, i) => (
-          <div key={c.id} className="flex gap-2 items-center">
-            <TextInput
-              value={c.label}
-              onChange={(e) => setCats(cats.map((x) => (x.id === c.id ? { ...x, label: e.target.value } : x)))}
-              onBlur={() => run(saveCategory({ id: c.id, label: c.label }))}
-            />
-            <span className="text-xs text-neutral-500 w-20 shrink-0">
-              {images.filter((im) => im.category === c.slug).length} photos
-            </span>
-            <IconBtn
-              title="Move up"
-              disabled={i === 0}
-              onClick={() => {
-                const next = move(cats, i, i - 1);
-                setCats(next);
-                run(reorderCategories(next.map((x) => x.id)));
-              }}
-            >
-              <FaArrowUp />
-            </IconBtn>
-            <IconBtn
-              title="Move down"
-              disabled={i === cats.length - 1}
-              onClick={() => {
-                const next = move(cats, i, i + 1);
-                setCats(next);
-                run(reorderCategories(next.map((x) => x.id)));
-              }}
-            >
-              <FaArrowDown />
-            </IconBtn>
-            <IconBtn
-              title="Delete category"
-              onClick={() => confirm(`Delete category “${c.label}”?`) && run(deleteCategory(c.id))}
-            >
-              <FaTrash />
-            </IconBtn>
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <TextInput value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="New category name" />
-        <Button
-          disabled={!newLabel.trim()}
-          onClick={async () => {
-            await run(saveCategory({ label: newLabel }));
-            setNewLabel("");
-          }}
-        >
-          Add
+    <Card
+      title="Categories"
+      description="These are the filter buttons on the gallery page. “All Archives” and “Monochrome” are added automatically."
+    >
+      <ul className="divide-y divide-white/[0.06] rounded-lg border border-white/[0.08]">
+        {cats.map((c, i) => {
+          const count = images.filter((im) => im.category === c.slug).length;
+          return (
+            <li key={c.id} className="flex items-center gap-2 p-2 sm:p-2.5">
+              <Tag className="hidden sm:block h-4 w-4 shrink-0 text-neutral-600 ml-1" />
+              <TextInput
+                value={c.label}
+                onChange={(e) => setCats(cats.map((x) => (x.id === c.id ? { ...x, label: e.target.value } : x)))}
+                onBlur={() => run(saveCategory({ id: c.id, label: c.label }))}
+                className="!py-2"
+              />
+              <span className="w-16 shrink-0 text-right text-xs tabular-nums text-neutral-500">
+                {count} photo{count === 1 ? "" : "s"}
+              </span>
+              <div className="flex shrink-0">
+                <IconBtn title="Move up" disabled={i === 0} onClick={() => shift(i, -1)}>
+                  <ArrowUp className="h-4 w-4" />
+                </IconBtn>
+                <IconBtn title="Move down" disabled={i === cats.length - 1} onClick={() => shift(i, 1)}>
+                  <ArrowDown className="h-4 w-4" />
+                </IconBtn>
+                <IconBtn title="Delete category" tone="danger" onClick={() => confirm(`Delete category “${c.label}”?`) && run(deleteCategory(c.id))}>
+                  <Trash2 className="h-4 w-4" />
+                </IconBtn>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <form
+        className="flex flex-col sm:flex-row gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!newLabel.trim()) return;
+          await run(saveCategory({ label: newLabel }));
+          setNewLabel("");
+        }}
+      >
+        <TextInput value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="New category name, e.g. Butterflies" />
+        <Button type="submit" disabled={!newLabel.trim()}>
+          <Plus className="h-4 w-4" /> Add category
         </Button>
-      </div>
+      </form>
       {error && <p className="text-sm text-red-400">{error}</p>}
     </Card>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { FaArrowUp, FaArrowDown, FaTrash, FaPlus, FaChevronDown, FaChevronRight } from "react-icons/fa";
+import { ArrowUp, ArrowDown, Trash2, Plus, ChevronDown, ChevronRight, CalendarDays } from "lucide-react";
 import { saveTour, deleteTour } from "../../../actions";
 import EditorShell from "../../../_components/EditorShell";
 import { Button, Card, Field, IconBtn, Select, TextInput, TextArea, move } from "../../../_components/ui";
@@ -52,6 +52,8 @@ export default function TourForm({ initial }) {
   return (
     <EditorShell
       title={isNew ? "New tour" : data.title || "Edit tour"}
+      eyebrow={isNew ? "Tours" : "Edit tour"}
+      backLabel="All tours"
       backHref="/admin/tours"
       publicHref={initial ? `/tours/${initial.id}` : null}
       isNew={isNew}
@@ -161,34 +163,37 @@ function ItineraryEditor({ parts, onChange }) {
             setOpen((s) => new Set(s).add(parts.length));
           }}
         >
-          <FaPlus /> Add part
+          <Plus className="w-4 h-4" /> Add part
         </Button>
       }
     >
-      <p className="text-xs text-neutral-500">A tour is split into parts (e.g. “PART 1: The Northern Wilds (Day 1–7)”), and each part has days.</p>
+      <p className="text-xs text-neutral-500 -mt-2">A tour is split into parts (e.g. “PART 1: The Northern Wilds (Day 1–7)”), and each part has days.</p>
       {parts.map((part, i) => (
-        <div key={i} className="rounded-lg border border-neutral-800 bg-neutral-900">
-          <div className="flex items-center gap-2 p-3">
+        <div key={i} className="rounded-xl border border-white/[0.08] bg-[#0d100e]">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 sm:p-3">
             <IconBtn title={open.has(i) ? "Collapse" : "Expand"} onClick={() => toggle(i)}>
-              {open.has(i) ? <FaChevronDown /> : <FaChevronRight />}
+              {open.has(i) ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             </IconBtn>
-            <TextInput value={part.name} onChange={(e) => updatePart(i, { name: e.target.value })} placeholder="Part title" />
-            <span className="text-xs text-neutral-500 shrink-0">{part.days?.length || 0} days</span>
+            <TextInput value={part.name} onChange={(e) => updatePart(i, { name: e.target.value })} placeholder="Part title" className="flex-1 basis-48" />
+            <span className="inline-flex items-center gap-1 text-xs text-neutral-500 shrink-0 ml-auto sm:ml-0">
+              <CalendarDays className="w-3.5 h-3.5" /> {part.days?.length || 0} days
+            </span>
             <IconBtn title="Move part up" disabled={i === 0} onClick={() => onChange(move(parts, i, i - 1))}>
-              <FaArrowUp />
+              <ArrowUp className="w-4 h-4" />
             </IconBtn>
             <IconBtn title="Move part down" disabled={i === parts.length - 1} onClick={() => onChange(move(parts, i, i + 1))}>
-              <FaArrowDown />
+              <ArrowDown className="w-4 h-4" />
             </IconBtn>
             <IconBtn
+              tone="danger"
               title="Delete part"
               onClick={() => confirm(`Delete “${part.name}” and all its days?`) && onChange(parts.filter((_, j) => j !== i))}
             >
-              <FaTrash />
+              <Trash2 className="w-4 h-4" />
             </IconBtn>
           </div>
           {open.has(i) && (
-            <div className="p-3 pt-0 space-y-3">
+            <div className="p-2.5 sm:p-3 pt-0 sm:pt-0 space-y-3">
               {(part.days || []).map((day, d) => (
                 <DayEditor
                   key={d}
@@ -208,7 +213,7 @@ function ItineraryEditor({ parts, onChange }) {
                   })
                 }
               >
-                <FaPlus /> Add day
+                <Plus className="w-4 h-4" /> Add day
               </Button>
             </div>
           )}
@@ -220,9 +225,9 @@ function ItineraryEditor({ parts, onChange }) {
 
 function DayEditor({ day, first, last, onChange, onMove, onDelete }) {
   return (
-    <div className="rounded-md border border-neutral-800 bg-neutral-950 p-3 space-y-3">
-      <div className="flex gap-2 items-start">
-        <div className="grid gap-2 md:grid-cols-3 flex-1">
+    <div className="rounded-lg border border-white/[0.07] bg-[#111513] p-3 sm:p-4 space-y-3">
+      <div className="flex flex-col-reverse sm:flex-row gap-2 sm:items-start">
+        <div className="grid gap-3 md:grid-cols-3 flex-1 min-w-0">
           <Field label="Day">
             <TextInput value={day.day} onChange={(e) => onChange({ day: e.target.value })} placeholder="Day 1 or Day 3–5" />
           </Field>
@@ -233,15 +238,15 @@ function DayEditor({ day, first, last, onChange, onMove, onDelete }) {
             <TextInput value={day.accommodation} onChange={(e) => onChange({ accommodation: e.target.value })} placeholder="3–5 Star Hotel (BB)" />
           </Field>
         </div>
-        <div className="flex pt-6">
+        <div className="flex justify-end sm:pt-6">
           <IconBtn title="Move day up" disabled={first} onClick={() => onMove(-1)}>
-            <FaArrowUp />
+            <ArrowUp className="w-4 h-4" />
           </IconBtn>
           <IconBtn title="Move day down" disabled={last} onClick={() => onMove(1)}>
-            <FaArrowDown />
+            <ArrowDown className="w-4 h-4" />
           </IconBtn>
-          <IconBtn title="Delete day" onClick={onDelete}>
-            <FaTrash />
+          <IconBtn title="Delete day" tone="danger" onClick={onDelete}>
+            <Trash2 className="w-4 h-4" />
           </IconBtn>
         </div>
       </div>

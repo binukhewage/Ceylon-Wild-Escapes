@@ -58,6 +58,7 @@ hPanel → **Websites** → your site → **Node.js** (the app's settings page) 
 | `ADMIN_EMAIL` | the email your client will log in with |
 | `ADMIN_PASSWORD` | a strong password for the client (12+ characters) |
 | `SESSION_SECRET` | the value from step 3 |
+| `ADMIN_NAME` | optional, name in the dashboard greeting (default `Roshan`) |
 | `UPLOAD_DIR` | full path from step 2, e.g. `/home/u123456789/cwc-uploads` |
 
 Never put these values in the code or in git.
