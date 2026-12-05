@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import Navbar from "../components/Navbar";  
 import Footer from "../components/Footer";  
+import HideOnAdmin from "../components/HideOnAdmin";
 
 // Google Fonts
 const geistSans = Geist({
@@ -105,12 +106,12 @@ export default function RootLayout({ children }) {
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         
         {/* Navbar is hidden for Coming Soon Mode */}
-        <Navbar />
+        <HideOnAdmin><Navbar /></HideOnAdmin>
         
         <main>{children}</main>
         
         {/* Footer is hidden for Coming Soon Mode */}
-        <Footer />
+        <HideOnAdmin><Footer /></HideOnAdmin>
         
         <Analytics />
       </body>
