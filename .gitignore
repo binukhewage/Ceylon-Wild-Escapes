@@ -45,3 +45,6 @@ next-env.d.ts
 # CMS uploads (local dev)
 /uploads/
 !.env.example
+
+# Client handover docs (contain credentials)
+/client-docs/

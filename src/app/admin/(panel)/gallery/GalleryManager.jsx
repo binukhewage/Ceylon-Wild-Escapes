@@ -176,7 +176,7 @@ export default function GalleryManager({ initialImages, categories }) {
         {visible.length === 0 ? (
           <p className="py-10 text-center text-sm text-neutral-500">No photos in this category yet.</p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((img, i) => (
               <article key={img.id} className="flex flex-col rounded-xl border border-white/[0.08] bg-[#0d100e] overflow-hidden">
                 <div className="relative">
