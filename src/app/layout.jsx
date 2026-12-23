@@ -5,6 +5,7 @@ import "./globals.css";
 import Navbar from "../components/Navbar";  
 import Footer from "../components/Footer";  
 import HideOnAdmin from "../components/HideOnAdmin";
+import CalendarButton from "../components/CalendarButton";
 
 // Google Fonts
 const geistSans = Geist({
@@ -112,6 +113,7 @@ export default function RootLayout({ children }) {
         
         {/* Footer is hidden for Coming Soon Mode */}
         <HideOnAdmin><Footer /></HideOnAdmin>
+        <HideOnAdmin><CalendarButton /></HideOnAdmin>
         
         <Analytics />
       </body>

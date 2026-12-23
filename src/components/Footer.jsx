@@ -32,7 +32,7 @@ const Footer = () => {
   return (
     <footer
       className={`${kolker.variable} ${lora.variable} ${montserrat.variable} 
-      relative pt-32 pb-10 px-4 sm:px-6 lg:px-8 bg-black overflow-hidden`}
+      relative pt-32 pb-28 px-4 sm:px-6 lg:px-8 bg-black overflow-hidden`}
     >
       {/* 1. Ambient Background Glows */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-[#4a7c59] rounded-full mix-blend-screen filter blur-[150px] opacity-10 pointer-events-none -translate-y-1/2"></div>
